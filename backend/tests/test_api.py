@@ -1,0 +1,225 @@
+from fastapi.testclient import TestClient
+
+from leaderboard_backend.main import create_app
+
+
+def _client(tmp_path):
+    client = TestClient(create_app(str(tmp_path / "leaderboard.db")))
+    response = client.put(
+        "/api/cases/RZD-001",
+        json={
+            "public_code": "K01",
+            "title": "Проверка ссылок",
+            "industry": "Транспорт",
+            "domain": "Логистика",
+        },
+    )
+    assert response.status_code == 204
+    return client
+
+
+def _report(results):
+    return {
+        "format": "v1",
+        "cases": [
+            {
+                "case": "RZD-001",
+                "tested_on": "2026-11-13",
+                "tested_on_by_platform": {"giga": "2026-11-13", "claude": "2026-11-16"},
+                "computed_at": "2026-11-15T10:00:00+03:00",
+                "run_id": "run-1",
+                "coverage": {"giga": {"A": 3, "B": 3}, "claude": {"A": 3, "B": 3}},
+                "directions": [
+                    {"code": "f1", "name": "F1", "metric": "F1", "weight": 0.6},
+                    {
+                        "code": "time",
+                        "name": "Время",
+                        "metric": "N_time",
+                        "weight": 0.4,
+                        "manual": True,
+                    },
+                ],
+                "results": results,
+                "report_md": "# Отчёт",
+            }
+        ],
+    }
+
+
+def test_draft_requires_manual_value_before_publishing(tmp_path):
+    client = _client(tmp_path)
+    response = client.post(
+        "/api/uploads",
+        json=_report(
+            [
+                {
+                    "platform": "giga",
+                    "direction": "f1",
+                    "raw": 0.8,
+                    "norm": 0.8,
+                    "n": 6,
+                    "status": "pass",
+                }
+            ]
+        ),
+    )
+    upload_id = response.json()["upload_ids"][0]
+
+    assert client.post(f"/api/uploads/{upload_id}/publish").status_code == 422
+    assert (
+        client.put(
+            f"/api/uploads/{upload_id}/values/giga/time",
+            json={"raw": 120, "norm": 0.9, "status": "pass"},
+        ).status_code
+        == 204
+    )
+    assert client.post(f"/api/uploads/{upload_id}/publish").status_code == 204
+
+    leaderboard = client.get("/api/leaderboard", params={"period": "month", "at": "2026-11-13"})
+    assert leaderboard.status_code == 200
+    score = leaderboard.json()["cases"][0]["platforms"]["giga"]
+    assert score["composite"] == 84.0
+    assert score["completion"] == "unknown"
+
+
+def test_empty_draft_cannot_replace_published_results(tmp_path):
+    client = _client(tmp_path)
+    complete = _report([
+        {"platform": "giga", "direction": "f1", "raw": 0.8, "norm": 0.8, "status": "pass"},
+        {"platform": "giga", "direction": "time", "raw": 120, "norm": 0.9, "status": "pass"},
+    ])
+    original = client.post("/api/uploads", json=complete).json()["upload_ids"][0]
+    assert client.post(f"/api/uploads/{original}/publish").status_code == 204
+
+    empty = client.post("/api/uploads", json=_report([])).json()["upload_ids"][0]
+    response = client.post(f"/api/uploads/{empty}/publish")
+    assert response.status_code == 422
+    assert response.json()["detail"] == "at least one result is required for publication"
+    assert client.get(f"/api/uploads/{empty}/preview").json()["status"] == "draft"
+    assert client.get(f"/api/uploads/{original}/preview").json()["status"] == "published"
+    scores = client.get("/api/leaderboard", params={"period": "month", "at": "2026-11-13"}).json()
+    assert scores["cases"][0]["platforms"]["giga"]["composite"] == 84
+
+
+def test_rejects_unstandardized_and_unknown_input(tmp_path):
+    client = _client(tmp_path)
+    raw_metrics = {"runs": [], "summary": {}, "accuracy": 0}
+    response = client.post("/api/uploads", json=raw_metrics)
+    assert response.status_code == 422
+
+    invalid = _report(
+        [{"platform": "giga", "direction": "f1", "raw": 0.8, "norm": 0.8, "status": "pass"}]
+    )
+    invalid["cases"][0]["case"] = "FESKO-001"
+    response = client.post("/api/uploads", json=invalid)
+    assert response.status_code == 422
+    assert "unknown cases" in response.json()["detail"]
+
+
+def test_platform_dates_are_selected_independently(tmp_path):
+    client = _client(tmp_path)
+    response = client.post(
+        "/api/uploads",
+        json=_report(
+            [
+                {"platform": "giga", "direction": "f1", "raw": 0.8, "norm": 0.8, "status": "pass"},
+                {"platform": "giga", "direction": "time", "raw": 100, "norm": 0.9, "status": "pass"},
+                {"platform": "claude", "direction": "f1", "raw": 0.7, "norm": 0.7, "status": "pass"},
+                {"platform": "claude", "direction": "time", "raw": 110, "norm": 0.6, "status": "pass"},
+            ]
+        ),
+    )
+    upload_id = response.json()["upload_ids"][0]
+    assert client.post(f"/api/uploads/{upload_id}/publish").status_code == 204
+
+    november_13 = client.get("/api/leaderboard", params={"period": "week", "at": "2026-11-13"}).json()
+    assert set(november_13["cases"][0]["platforms"]) == {"giga"}
+    november_16 = client.get("/api/leaderboard", params={"period": "week", "at": "2026-11-16"}).json()
+    assert set(november_16["cases"][0]["platforms"]) == {"claude"}
+
+
+def test_accepts_single_case_without_computed_at(tmp_path):
+    client = _client(tmp_path)
+    report = _report([
+        {"platform": "giga", "direction": "f1", "raw": 0.8, "norm": 0.8, "status": "pass"},
+        {"platform": "giga", "direction": "time", "raw": 100, "norm": 0.9, "status": "pass"},
+    ])["cases"][0]
+    del report["computed_at"]
+    report["format"] = "v1"
+    response = client.post("/api/uploads", json=report)
+    assert response.status_code == 201
+    upload_id = response.json()["upload_ids"][0]
+    preview = client.get(f"/api/uploads/{upload_id}/preview").json()
+    assert preview["computed_at"] is None
+    assert client.post(f"/api/uploads/{upload_id}/publish").status_code == 204
+    history = client.get("/api/cases/RZD-001/history").json()
+    assert history["uploads"][0]["computed_at"] is None
+
+
+def test_common_file_accepts_updated_at_but_rejects_bad_fields(tmp_path):
+    client = _client(tmp_path)
+    report = _report([])
+    report["updated_at"] = "2026-11-13T18:00:00+03:00"
+    assert client.post("/api/uploads", json=report).status_code == 201
+    report["updated_at"] = "not-a-date"
+    assert client.post("/api/uploads", json=report).status_code == 422
+    report["updated_at"] = "2026-11-13T18:00:00+03:00"
+    report["unexpected"] = True
+    assert client.post("/api/uploads", json=report).status_code == 422
+
+
+def test_leaderboard_uses_measurement_dates_and_comparable_group_deltas(tmp_path):
+    client = _client(tmp_path)
+    assert client.put(
+        "/api/cases/FESKO-001",
+        json={"public_code": "K02", "title": "Второй кейс", "industry": "Транспорт", "domain": "Закупки"},
+    ).status_code == 204
+
+    def publish(case, measured, computed, norm, revision):
+        body = {
+            "format": "v1",
+            "case": case,
+            "tested_on": measured,
+            "computed_at": computed,
+            "run_id": f"{case}-{measured}",
+            "etalon_revision": revision,
+            "directions": [{"code": "f1", "name": "F1", "metric": "F1", "weight": 1}],
+            "results": [{"platform": "giga", "direction": "f1", "raw": norm, "norm": norm, "status": "pass"}],
+            "report_md": "report",
+        }
+        response = client.post("/api/uploads", json=body)
+        assert response.status_code == 201
+        assert client.post(f"/api/uploads/{response.json()['upload_ids'][0]}/publish").status_code == 204
+
+    publish("RZD-001", "2026-09-10", "2026-09-11T00:00:00Z", 0.4, 1)
+    publish("RZD-001", "2026-10-10", "2026-12-25T00:00:00Z", 0.1, 1)
+    publish("RZD-001", "2026-12-21", "2026-12-22T00:00:00Z", 0.8, 2)
+    publish("FESKO-001", "2026-11-10", "2026-11-11T00:00:00Z", 0.6, 1)
+
+    response = client.get("/api/leaderboard", params={"period": "quarter", "at": "2026-12-25"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["scenarios"] == data["cases"]
+    assert (data["start"], data["end"]) == ("2026-10-01", "2026-12-31")
+    assert (data["previous_start"], data["previous_end"]) == ("2026-07-01", "2026-09-30")
+    cases = {item["id"]: item for item in data["cases"]}
+    score = cases["RZD-001"]["platforms"]["giga"]
+    assert score["tested_on"] == "2026-12-21"
+    assert score["composite"] == 80
+    assert score["delta"] == 40
+    assert score["etalon_changed"] is True
+    assert score["direction_definitions"][0]["weight"] == 1
+    assert cases["FESKO-001"]["platforms"]["giga"]["delta"] is None
+    assert data["aggregates"]["total"]["giga"] == {
+        "composite": 70, "n": 2, "delta": 40, "compared_n": 1,
+    }
+    assert data["aggregates"]["industries"][0]["platforms"]["giga"]["n"] == 2
+    assert {group["name"] for group in data["aggregates"]["domains"]} == {"Логистика", "Закупки"}
+
+    filtered = client.get(
+        "/api/leaderboard", params={"period": "quarter", "at": "2026-12-25", "domain": "Закупки"}
+    ).json()
+    assert [case["id"] for case in filtered["cases"]] == ["FESKO-001"]
+    assert filtered["aggregates"]["total"]["giga"] == {
+        "composite": 60, "n": 1, "delta": None, "compared_n": 0,
+    }
