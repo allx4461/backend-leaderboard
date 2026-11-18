@@ -1,10 +1,19 @@
+import os
+
 from fastapi.testclient import TestClient
 
 from leaderboard_backend.main import create_app
 
 
 def _client(tmp_path):
+    os.environ["ADMIN_USERNAME"] = "admin"
+    os.environ["ADMIN_PASSWORD"] = "test-password"
     client = TestClient(create_app(str(tmp_path / "leaderboard.db")))
+    login = client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "test-password"},
+    )
+    assert login.status_code == 204
     response = client.put(
         "/api/cases/RZD-001",
         json={
@@ -223,3 +232,45 @@ def test_leaderboard_uses_measurement_dates_and_comparable_group_deltas(tmp_path
     assert filtered["aggregates"]["total"]["giga"] == {
         "composite": 60, "n": 1, "delta": None, "compared_n": 0,
     }
+
+
+def test_admin_login_logout_and_mutation_auth(tmp_path):
+    os.environ["ADMIN_USERNAME"] = "admin"
+    os.environ["ADMIN_PASSWORD"] = "test-password"
+    client = TestClient(create_app(str(tmp_path / "auth.db")))
+
+    response = client.put(
+        "/api/cases/DEMO-001",
+        json={
+            "public_code": "D01",
+            "title": "Демо",
+            "industry": "Демо",
+            "domain": "Демо",
+        },
+    )
+    assert response.status_code == 401
+
+    wrong = client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "wrong"},
+    )
+    assert wrong.status_code == 401
+
+    login = client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "test-password"},
+    )
+    assert login.status_code == 204
+    assert client.get("/api/auth/me").json()["role"] == "admin"
+    assert client.put(
+        "/api/cases/DEMO-001",
+        json={
+            "public_code": "D01",
+            "title": "Демо",
+            "industry": "Демо",
+            "domain": "Демо",
+        },
+    ).status_code == 204
+
+    assert client.post("/api/auth/logout").status_code == 204
+    assert client.get("/api/auth/me").status_code == 401
