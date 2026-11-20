@@ -164,7 +164,7 @@ def get_admin(db_path: str, request: Request) -> dict:
 
 
 def set_session_cookie(response: Response, token: str) -> None:
-    secure = os.environ.get("LEADERBOARD_COOKIE_SECURE", "0") == "1"
+    secure = os.environ.get("LEADERBOARD_COOKIE_SECURE", "1") == "1"
     response.set_cookie(
         key=COOKIE_NAME,
         value=token,

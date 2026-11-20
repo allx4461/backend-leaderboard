@@ -43,7 +43,7 @@ def create_app(db_path: str | None = None) -> FastAPI:
             raise domain_error(error) from error
 
     @app.get("/api/uploads/{upload_id}/preview")
-    def preview(upload_id: int):
+    def preview(upload_id: int, _: dict = Depends(require_admin)):
         try:
             return service.preview(upload_id)
         except DomainError as error:

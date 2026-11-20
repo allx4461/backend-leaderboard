@@ -58,7 +58,26 @@ class LeaderboardService:
             missing = sorted(set(case_ids) - existing)
             if missing:
                 raise DomainError(f"unknown cases in registry: {', '.join(missing)}")
-            upload_ids = [self._create_draft(db, item) for item in cases]
+            upload_ids = []
+            for item in cases:
+                same_draft = db.execute(
+                    """
+                    SELECT id FROM uploads
+                    WHERE case_id = ? AND tested_on = ? AND run_id = ?
+                      AND computed_at IS ? AND status = 'draft'
+                    ORDER BY id DESC
+                    LIMIT 1
+                    """,
+                    (
+                        item.case,
+                        item.tested_on.isoformat(),
+                        item.run_id,
+                        item.computed_at.isoformat() if item.computed_at is not None else None,
+                    ),
+                ).fetchone()
+                upload_ids.append(
+                    same_draft["id"] if same_draft else self._create_draft(db, item)
+                )
             return upload_ids
 
     def _create_draft(self, db: sqlite3.Connection, report: CaseReport) -> int:

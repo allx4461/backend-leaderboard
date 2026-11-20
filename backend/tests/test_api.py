@@ -1,11 +1,14 @@
 import os
 
+from fastapi import Response
 from fastapi.testclient import TestClient
+from leaderboard_backend.auth import set_session_cookie
 
 from leaderboard_backend.main import create_app
 
 
 def _client(tmp_path):
+    os.environ["LEADERBOARD_COOKIE_SECURE"] = "0"
     os.environ["ADMIN_USERNAME"] = "admin"
     os.environ["ADMIN_PASSWORD"] = "test-password"
     client = TestClient(create_app(str(tmp_path / "leaderboard.db")))
@@ -53,6 +56,41 @@ def _report(results):
             }
         ],
     }
+
+
+def test_preview_requires_admin_and_repeat_report_reuses_draft(tmp_path):
+    os.environ["LEADERBOARD_COOKIE_SECURE"] = "0"
+    os.environ["ADMIN_USERNAME"] = "admin"
+    os.environ["ADMIN_PASSWORD"] = "test-password"
+    client = TestClient(create_app(str(tmp_path / "preview.db")))
+    login = client.post(
+        "/api/auth/login",
+        json={"username": "admin", "password": "test-password"},
+    )
+    assert login.status_code == 204
+    client.put(
+        "/api/cases/RZD-001",
+        json={
+            "public_code": "K01",
+            "title": "Проверка",
+            "industry": "Транспорт",
+            "domain": "Логистика",
+        },
+    )
+
+    report = _report([])
+    first_upload = client.post("/api/uploads", json=report)
+    assert first_upload.status_code == 201
+    upload_id = first_upload.json()["upload_ids"][0]
+
+    assert client.get(f"/api/uploads/{upload_id}/preview").status_code == 200
+
+    repeated = client.post("/api/uploads", json=report)
+    assert repeated.status_code == 201
+    assert repeated.json()["upload_ids"] == [upload_id]
+
+    client.post("/api/auth/logout")
+    assert client.get(f"/api/uploads/{upload_id}/preview").status_code == 401
 
 
 def test_draft_requires_manual_value_before_publishing(tmp_path):
@@ -235,6 +273,7 @@ def test_leaderboard_uses_measurement_dates_and_comparable_group_deltas(tmp_path
 
 
 def test_admin_login_logout_and_mutation_auth(tmp_path):
+    os.environ["LEADERBOARD_COOKIE_SECURE"] = "0"
     os.environ["ADMIN_USERNAME"] = "admin"
     os.environ["ADMIN_PASSWORD"] = "test-password"
     client = TestClient(create_app(str(tmp_path / "auth.db")))
@@ -274,3 +313,18 @@ def test_admin_login_logout_and_mutation_auth(tmp_path):
 
     assert client.post("/api/auth/logout").status_code == 204
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_session_cookie_is_secure_by_default():
+    os.environ.pop("LEADERBOARD_COOKIE_SECURE", None)
+    response = Response()
+    set_session_cookie(response, "test-token")
+    cookie = response.headers["set-cookie"]
+    assert "HttpOnly" in cookie
+    assert "SameSite=strict" in cookie
+    assert "Secure" in cookie
+
+    os.environ["LEADERBOARD_COOKIE_SECURE"] = "0"
+    response = Response()
+    set_session_cookie(response, "test-token")
+    assert "Secure" not in response.headers["set-cookie"]

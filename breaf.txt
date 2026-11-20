@@ -14,7 +14,7 @@ POST:
 - api/uploads/{upload_id}/publish - опубликовать черновик; для платформ с результатами должны быть заполнены все направления
 - api/uploads/{upload_id}/rollback - вернуть выбранную замененную версию замера в опубликованное состояние
 GET:
-- api/uploads/{upload_id}/preview - посмотреть одну загрузку, ее направления, значения и недостающие поля
+- api/uploads/{upload_id}/preview - посмотреть одну загрузку, ее направления, значения и недостающие поля; требует входа администратора
 - api/cases/{case_id}/history - посмотреть опубликованные замеры кейса по датам
 - api/leaderboard - получить опубликованные результаты и агрегаты за неделю, месяц или квартал; можно отфильтровать по отрасли и домену
 
@@ -24,13 +24,15 @@ SQLite: данные хранятся в одном файле. По умолч�
 в папке запуска сервера; в демке через LEADERBOARD_DB выбрана demo-leaderboard.db.
 При обращении к базе нужно открыть тот же файл, с которым запущен сервер.
 
-5 таблиц:
+7 таблиц:
 cases - справочник кейсов: внутренний и публичный код, название, компания, отрасль и домен.
 audit_log - логи, журнал действий с загрузками создание черновика, ручной ввод, публикация и откат
 
 uploads - загрузки и версии замеров: к какому кейсу относится, дата тестирования, дата расчета, идентификатор запуска, отчет и статус draft / published / replaced.
 directions - направления конкретной загрузки: код, название, метрика, вес и признак manual
 values_table - результаты по платформам и направлениям: raw, norm, статус, источник report / manual и примечание.
+admin_users - аккаунт администратора: логин, salt и scrypt-хеш пароля, параметры хеширования.
+admin_sessions - сессии администратора: хеш случайного токена и срок истечения.
 
 Связи:
 cases -> uploads -> directions и values_table.
@@ -48,21 +50,38 @@ upload_id связывает направление и результат с з�
 - пока я не вижу результат работы скрипта, не могу написать адаптер
 - в ходе тестирования нашла ошибку - в логах при успешной публикации записываются пустые детали
 - не уверена в контрактах данных, точно надо поправить singlecasereport у которого допустима только v1
-- не реализованы роли и вход в систему! нужно согласовать я не очень понимаю как это делать
+- авторизация реализована только для одной роли admin; обычные просмотрные ручки остаются открытыми
 
 стек:
-sqlite, pydantic, fastapi
+sqlite, pydantic, fastapi, scrypt-сессии администратора
 
 
 демка:
 
 1. запуск 
 cd "лидерборд/backend"
-LEADERBOARD_DB=./demo-leaderboard.db /Users/goreluk/miniconda3/bin/python3 -m uvicorn leaderboard_backend.main:app
+ADMIN_USERNAME="demo-admin" \
+ADMIN_PASSWORD="demo-admin-password" \
+LEADERBOARD_DB=./demo-leaderboard.db \
+/Users/goreluk/miniconda3/bin/python3 -m uvicorn leaderboard_backend.main:app
 
 http://127.0.0.1:8000/docs
 
-2. PUT /api/cases/{case_id} добавить кейс в справочник.
+2. POST /api/auth/login войти как администратор.
+
+{
+  "username": "demo-admin",
+  "password": "demo-admin-password"
+}
+
+Ожидается 204 и HttpOnly-cookie с сессией. Swagger сохранит cookie для следующих
+административных запросов в пределах этой сессии.
+
+Для просмотра лидерборда вход не нужен.
+POST /api/auth/me проверяет текущего администратора.
+POST /api/auth/logout завершает сессию.
+
+3. PUT /api/cases/{case_id} добавить кейс в справочник.
 
 case_id: DEMO-001
 {
@@ -73,7 +92,7 @@ case_id: DEMO-001
   "domain": "Тестовый домен"
 }
 
-3. POST /api/uploads загрузить отчет и создать черновик.
+4. POST /api/uploads загрузить отчет и создать черновик.
 
 {
   "format": "v1",
@@ -109,11 +128,11 @@ case_id: DEMO-001
 }
 
 тут в выдаче должно быть upload_id помимо кода
-4. GET /api/uploads/{upload_id}/preview посмотреть черновик.
+5. GET /api/uploads/{upload_id}/preview посмотреть черновик.
 
 upload_id - число из ответа на POST
 
-5. PUT /api/uploads/{upload_id}/values/{platform}/{direction} внести ручное значение метрики.
+6. PUT /api/uploads/{upload_id}/values/{platform}/{direction} внести ручное значение метрики.
 
 upload_id: тот же номер
 platform: giga
@@ -125,14 +144,14 @@ direction: time
   "note": "Тестовое ручное значение"
 }
 
-6. POST /api/uploads/{upload_id}/publish опубликовать черновик.
+7. POST /api/uploads/{upload_id}/publish опубликовать черновик.
 
 upload_id: тот же номер
 
 если ошибка "missing direction values: giga: time", проверить номер черновика
 в шагах 4–6 и внести значение time для него, не создавая новый черновик.
 
-7. GET /api/leaderboard получить опубликованный результат.
+8. GET /api/leaderboard получить опубликованный результат.
 
 period: month
 at: 2026-11-13
@@ -140,7 +159,7 @@ industry и domain оставить пустыми.
 Ожидается DEMO-001 и композит giga = 74. Вместо month можно указать week или quarter.
 GET /api/cases/{case_id}/history с case_id DEMO-001 покажет опубликованные замеры кейса.
 
-8. в датабазе
+9. в датабазе
 
 SELECT * FROM cases WHERE id = 'DEMO-001';
 

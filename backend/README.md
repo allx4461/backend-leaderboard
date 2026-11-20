@@ -42,7 +42,7 @@ uvicorn leaderboard_backend.main:app --reload
 ```bash
 export ADMIN_USERNAME="admin"
 export ADMIN_PASSWORD="длинный-уникальный-пароль"
-export LEADERBOARD_COOKIE_SECURE="1"  # включить при HTTPS
+export LEADERBOARD_COOKIE_SECURE="1"  # безопасный дефолт для HTTPS
 uvicorn leaderboard_backend.main:app
 ```
 
