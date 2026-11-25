@@ -12,7 +12,14 @@ from .auth import (
     get_admin,
     set_session_cookie,
 )
-from .models import CaseRegistryEntry, LoginRequest, ManualValue, ReportEnvelope, SingleCaseReport
+from .models import (
+    CaseRegistryEntry,
+    CompactCaseReport,
+    LoginRequest,
+    ManualValue,
+    ReportEnvelope,
+    SingleCaseReport,
+)
 from .service import DomainError, LeaderboardService
 from .storage import initialize
 
@@ -36,7 +43,10 @@ def create_app(db_path: str | None = None) -> FastAPI:
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     @app.post("/api/uploads", status_code=status.HTTP_201_CREATED)
-    def upload(report: ReportEnvelope | SingleCaseReport, _: dict = Depends(require_admin)):
+    def upload(
+        report: ReportEnvelope | SingleCaseReport | CompactCaseReport,
+        _: dict = Depends(require_admin),
+    ):
         try:
             return {"upload_ids": service.create_drafts(report)}
         except DomainError as error:

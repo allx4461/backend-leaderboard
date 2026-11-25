@@ -315,6 +315,41 @@ def test_admin_login_logout_and_mutation_auth(tmp_path):
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_compact_v2_upload_creates_draft_with_only_platform_scores(tmp_path):
+    os.environ["LEADERBOARD_COOKIE_SECURE"] = "0"
+    os.environ["ADMIN_USERNAME"] = "admin"
+    os.environ["ADMIN_PASSWORD"] = "test-password"
+    client = TestClient(create_app(str(tmp_path / "v2.db")))
+    assert client.post("/api/auth/login", json={"username": "admin", "password": "test-password"}).status_code == 204
+    assert client.put(
+        "/api/cases/FESKO-001",
+        json={
+            "public_code": "FESKO-001",
+            "title": "FESKO-001",
+            "industry": "Энергетика",
+            "domain": "Корпоративные закупки",
+        },
+    ).status_code == 204
+
+    response = client.post(
+        "/api/uploads",
+        json={
+            "format": "v2",
+            "case": "FESKO-001",
+            "tested_on": "2026-11-13",
+            "run_id": "run-fesko-v2",
+            "platforms": {"giga": 71.42555, "claude": 74.664612},
+        },
+    )
+    assert response.status_code == 201
+    upload_id = response.json()["upload_ids"][0]
+    preview = client.get(f"/api/uploads/{upload_id}/preview")
+    assert preview.status_code == 200
+    assert preview.json()["platforms"]["giga"]["composite"] == 71.42555
+    assert preview.json()["platforms"]["claude"]["composite"] == 74.664612
+    assert set(preview.json()["directions"][0]) == {"code", "name", "metric", "weight", "manual"}
+
+
 def test_session_cookie_is_secure_by_default():
     os.environ.pop("LEADERBOARD_COOKIE_SECURE", None)
     response = Response()

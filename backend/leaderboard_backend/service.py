@@ -4,7 +4,14 @@ from collections import defaultdict
 from datetime import date, timedelta
 from typing import Literal
 
-from .models import CaseRegistryEntry, CaseReport, ManualValue, ReportEnvelope, SingleCaseReport
+from .models import (
+    CaseRegistryEntry,
+    CaseReport,
+    CompactCaseReport,
+    ManualValue,
+    ReportEnvelope,
+    SingleCaseReport,
+)
 from .storage import connect
 
 
@@ -80,8 +87,45 @@ class LeaderboardService:
                 )
             return upload_ids
 
-    def _create_draft(self, db: sqlite3.Connection, report: CaseReport) -> int:
+    def _create_draft(self, db: sqlite3.Connection, report: CaseReport | CompactCaseReport) -> int:
         """Сохранить одну загрузку, её направления и значения; вернуть номер загрузки."""
+        if isinstance(report, CompactCaseReport):
+            cursor = db.execute(
+                """
+                INSERT INTO uploads(
+                    case_id, tested_on, computed_at, run_id, script_version, etalon_revision, report_md,
+                    coverage_json, tested_on_by_platform_json, status
+                ) VALUES (?, ?, ?, ?, NULL, NULL, '', NULL, ?, 'draft')
+                """,
+                (
+                    report.case,
+                    report.tested_on.isoformat(),
+                    report.computed_at.isoformat() if report.computed_at is not None else None,
+                    report.run_id,
+                    _json({key: value.isoformat() for key, value in (report.tested_on_by_platform or {}).items()}),
+                ),
+            )
+            upload_id = cursor.lastrowid
+            db.execute(
+                "INSERT INTO directions(upload_id, code, name, metric, weight, manual) VALUES (?, 'composite', 'Композит кейса', 'Композит платформы, 0–100', 1, 0)",
+                (upload_id,),
+            )
+            db.executemany(
+                """
+                INSERT INTO values_table(upload_id, platform_id, direction_code, raw, norm, n, status, source)
+                VALUES (?, ?, 'composite', ?, ?, NULL, 'na', 'report')
+                """,
+                [
+                    (upload_id, platform, score, score / 100)
+                    for platform, score in report.platforms.items()
+                ],
+            )
+            db.execute(
+                "INSERT INTO audit_log(action, upload_id, details) VALUES ('draft_created', ?, ?)",
+                (upload_id, _json({"case": report.case, "run_id": report.run_id, "format": "v2"})),
+            )
+            return upload_id
+
         cursor = db.execute(
             """
             INSERT INTO uploads(

@@ -1,5 +1,7 @@
 # схема и правила проверки для 
 from datetime import date, datetime
+import math
+import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -72,6 +74,30 @@ class CaseReport(BaseModel):
 
 class SingleCaseReport(CaseReport):
     format: Literal["v1"]
+
+
+class CompactCaseReport(BaseModel):
+    """Минимальный формат для лидерборда: только баллы опубликованных платформ."""
+    model_config = ConfigDict(extra="forbid")
+
+    format: Literal["v2"]
+    case: str = Field(min_length=1, max_length=64)
+    tested_on: date
+    tested_on_by_platform: dict[str, date] | None = None
+    computed_at: datetime | None = None
+    run_id: str = Field(min_length=1, max_length=128)
+    platforms: dict[str, float]
+
+    @model_validator(mode="after")
+    def validate_platforms(self):
+        if not self.platforms:
+            raise ValueError("platforms must not be empty")
+        for platform, score in self.platforms.items():
+            if not re.fullmatch(r"[a-z][a-z0-9_-]*", platform):
+                raise ValueError("invalid platform id")
+            if not math.isfinite(score) or not 0 <= score <= 100:
+                raise ValueError("platform score must be in 0..100")
+        return self
 
 
 class ReportEnvelope(BaseModel):
