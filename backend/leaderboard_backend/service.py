@@ -1,5 +1,8 @@
 import json
 import sqlite3
+import hashlib
+from pathlib import Path
+from fastapi.responses import FileResponse
 from collections import defaultdict
 from datetime import date, timedelta
 from typing import Literal
@@ -34,8 +37,62 @@ def _completion(coverage: dict | None, platform: str) -> Literal["complete", "in
 class LeaderboardService:
     """Операции с кейсами и замерами и подготовка данных для лидерборда."""
 
-    def __init__(self, db_path: str):
+    def __init__(self, db_path: str, reports_dir: str | Path | None = None):
         self.db_path = db_path
+        self.reports_dir = Path(reports_dir or Path(db_path).parent / "reports")
+        self.reports_dir.mkdir(parents=True, exist_ok=True)
+
+    def save_report(self, upload_id: int, data: bytes, filename: str, media_type: str) -> dict:
+        if len(data) > 50 * 1024 * 1024:
+            raise DomainError("report is too large (maximum 50 MB)")
+        filename = Path(filename).name.strip() or "report.html"
+        filename = filename.replace('"', "_").replace("\r", "_").replace("\n", "_")
+        allowed = {"text/html": ".html", "application/pdf": ".pdf"}
+        if media_type not in allowed:
+            raise DomainError("report media type must be text/html or application/pdf")
+        if not filename.lower().endswith((".html", ".htm", ".pdf")):
+            raise DomainError("report filename must end with .html or .pdf")
+        with connect(self.db_path) as db:
+            row = db.execute("SELECT id FROM uploads WHERE id = ?", (upload_id,)).fetchone()
+            if row is None:
+                raise DomainError("upload not found")
+        target_dir = self.reports_dir / str(upload_id)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target = target_dir / "report"
+        target.write_bytes(data)
+        digest = hashlib.sha256(data).hexdigest()
+        with connect(self.db_path) as db:
+            db.execute(
+                """UPDATE uploads
+                   SET report_filename = ?, report_media_type = ?, report_sha256 = ?, report_size = ?
+                   WHERE id = ?""",
+                (filename, media_type, digest, len(data), upload_id),
+            )
+        return {"upload_id": upload_id, "filename": filename, "media_type": media_type,
+                "sha256": digest, "size": len(data)}
+
+    def get_report(self, upload_id: int) -> FileResponse:
+        with connect(self.db_path) as db:
+            row = db.execute(
+                "SELECT status, report_filename, report_media_type FROM uploads WHERE id = ?",
+                (upload_id,),
+            ).fetchone()
+        if row is None:
+            raise DomainError("upload not found")
+        if row["status"] != "published":
+            raise DomainError("report is available only for published uploads")
+        if not row["report_filename"]:
+            raise DomainError("report not uploaded")
+        path = self.reports_dir / str(upload_id) / "report"
+        if not path.is_file():
+            raise DomainError("report file is missing")
+        return FileResponse(
+            path,
+            media_type=row["report_media_type"],
+            headers={
+                "Content-Disposition": f'inline; filename="{row["report_filename"].replace(chr(34), "_")}"'
+            },
+        )
 
     def upsert_case(self, case_id: str, entry: CaseRegistryEntry) -> None:
         """Добавить кейс в справочник или обновить его описание."""

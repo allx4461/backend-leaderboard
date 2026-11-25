@@ -87,3 +87,12 @@ def initialize(path: str | Path) -> None:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as db:
         db.executescript(SCHEMA)
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(uploads)").fetchall()}
+        for name, declaration in (
+            ("report_filename", "TEXT"),
+            ("report_media_type", "TEXT"),
+            ("report_sha256", "TEXT"),
+            ("report_size", "INTEGER"),
+        ):
+            if name not in columns:
+                db.execute(f"ALTER TABLE uploads ADD COLUMN {name} {declaration}")

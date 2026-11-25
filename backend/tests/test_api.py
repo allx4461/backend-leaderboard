@@ -350,6 +350,55 @@ def test_compact_v2_upload_creates_draft_with_only_platform_scores(tmp_path):
     assert set(preview.json()["directions"][0]) == {"code", "name", "metric", "weight", "manual"}
 
 
+def test_report_upload_is_admin_only_and_download_requires_published(tmp_path):
+    os.environ["LEADERBOARD_COOKIE_SECURE"] = "0"
+    os.environ["ADMIN_USERNAME"] = "admin"
+    os.environ["ADMIN_PASSWORD"] = "test-password"
+    os.environ["LEADERBOARD_REPORTS_DIR"] = str(tmp_path / "reports")
+    client = TestClient(create_app(str(tmp_path / "reports.db")))
+
+    assert client.put(
+        "/api/uploads/1/report",
+        content=b"<html>report</html>",
+        headers={"Content-Type": "text/html", "X-Report-Filename": "FESKO-001.html"},
+    ).status_code == 401
+
+    assert client.post("/api/auth/login", json={"username": "admin", "password": "test-password"}).status_code == 204
+    assert client.put(
+        "/api/cases/FESKO-001",
+        json={
+            "public_code": "FESKO-001",
+            "title": "FESKO-001",
+            "industry": "Энергетика",
+            "domain": "Корпоративные закупки",
+        },
+    ).status_code == 204
+    upload = client.post(
+        "/api/uploads",
+        json={
+            "format": "v2",
+            "case": "FESKO-001",
+            "tested_on": "2026-11-13",
+            "run_id": "report-test",
+            "platforms": {"giga": 71.4, "claude": 74.7},
+        },
+    )
+    upload_id = upload.json()["upload_ids"][0]
+
+    assert client.get(f"/api/uploads/{upload_id}/report").status_code == 422
+    assert client.put(
+        f"/api/uploads/{upload_id}/report",
+        content=b"<html>report</html>",
+        headers={"Content-Type": "text/html", "X-Report-Filename": "FESKO-001.html"},
+    ).status_code == 204
+    assert client.post(f"/api/uploads/{upload_id}/publish").status_code == 204
+
+    response = client.get(f"/api/uploads/{upload_id}/report")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert response.content == b"<html>report</html>"
+
+
 def test_session_cookie_is_secure_by_default():
     os.environ.pop("LEADERBOARD_COOKIE_SECURE", None)
     response = Response()

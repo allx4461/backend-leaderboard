@@ -28,7 +28,8 @@ def create_app(db_path: str | None = None) -> FastAPI:
     path = db_path or os.environ.get("LEADERBOARD_DB", "leaderboard.db")
     initialize(path)
     ensure_admin(path)
-    service = LeaderboardService(path)
+    reports_dir = os.environ.get("LEADERBOARD_REPORTS_DIR")
+    service = LeaderboardService(path, reports_dir)
     app = FastAPI(title="Industry leaderboard API", version="0.1.0")
 
     def require_admin(request: Request):
@@ -56,6 +57,27 @@ def create_app(db_path: str | None = None) -> FastAPI:
     def preview(upload_id: int, _: dict = Depends(require_admin)):
         try:
             return service.preview(upload_id)
+        except DomainError as error:
+            raise domain_error(error) from error
+
+    @app.put("/api/uploads/{upload_id}/report", status_code=status.HTTP_204_NO_CONTENT)
+    async def put_report(
+        upload_id: int,
+        request: Request,
+        _: dict = Depends(require_admin),
+    ) -> Response:
+        filename = request.headers.get("X-Report-Filename", "report.html")
+        media_type = request.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+        try:
+            service.save_report(upload_id, await request.body(), filename, media_type)
+        except DomainError as error:
+            raise domain_error(error) from error
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+    @app.get("/api/uploads/{upload_id}/report")
+    def get_report(upload_id: int):
+        try:
+            return service.get_report(upload_id)
         except DomainError as error:
             raise domain_error(error) from error
 
