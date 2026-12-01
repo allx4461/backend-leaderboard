@@ -217,13 +217,6 @@ function BenchmarkInfo() {
           платформы и создание новых продуктовых решений в единый цикл улучшений.
         </p>
       </details>
-      <details name="benchmark-info">
-        <summary>Полезные ссылки</summary>
-        <ul className="benchmark-links" role="list">
-          <li><a href="/docs">Документация API</a></li>
-          <li><a href="/admin">Управление загрузками</a></li>
-        </ul>
-      </details>
       <a className="back-link" href="#leaderboard">Назад к лидерборду</a>
     </section>
   );
