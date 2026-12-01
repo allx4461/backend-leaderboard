@@ -1,0 +1,65 @@
+{
+  "format": "v1",
+  "updated_at": "2026-11-29T12:00:00+03:00",
+  "cases": [
+    {
+      "title": "Mock: сверка накладных",
+      "industry": "Транспорт",
+      "domain": "Логистика",
+      "case": "MOCK-001",
+      "tested_on": "2026-11-24",
+      "tested_on_by_platform": {"giga": "2026-11-24", "claude": "2026-11-25"},
+      "computed_at": "2026-11-29T12:00:00+03:00",
+      "run_id": "mock-board-dec-1",
+      "script_version": "mock-1",
+      "etalon_revision": "1",
+      "coverage": {"giga": {"A": 3, "B": 3}, "claude": {"A": 3, "B": 3}},
+      "directions": [
+        {"code": "f1", "name": "Качество извлечения", "metric": "F1", "weight": 0.4, "manual": false},
+        {"code": "hr", "name": "Устойчивость к фабрикации", "metric": "Hallucination Rate", "weight": 0.3, "manual": false},
+        {"code": "repro", "name": "Воспроизводимость", "metric": "Jaccard", "weight": 0.2, "manual": false},
+        {"code": "time", "name": "Время ответа", "metric": "N_time", "weight": 0.1, "manual": false}
+      ],
+      "results": [
+        {"platform": "giga", "direction": "f1", "raw": 0.94, "norm": 0.94, "n": 6, "status": "pass"},
+        {"platform": "giga", "direction": "hr", "raw": 4.0, "norm": 0.96, "n": 6, "status": "pass"},
+        {"platform": "giga", "direction": "repro", "raw": 0.93, "norm": 0.93, "n": 3, "status": "pass"},
+        {"platform": "giga", "direction": "time", "raw": 90, "norm": 0.85, "n": 6, "status": "partial"},
+        {"platform": "claude", "direction": "f1", "raw": 0.7, "norm": 0.7, "n": 6, "status": "partial"},
+        {"platform": "claude", "direction": "hr", "raw": 35.0, "norm": 0.65, "n": 6, "status": "partial"},
+        {"platform": "claude", "direction": "repro", "raw": 0.75, "norm": 0.75, "n": 3, "status": "partial"},
+        {"platform": "claude", "direction": "time", "raw": 240, "norm": 0.6, "n": 6, "status": "partial"}
+      ],
+      "report_md": "# Mock-отчёт MOCK-001, ноябрь 2026\n\nВымышленные данные для проверки фронта."
+    },
+    {
+      "title": "Mock: разбор договоров",
+      "industry": "Энергетика",
+      "domain": "Документы",
+      "case": "MOCK-002",
+      "tested_on": "2026-11-26",
+      "computed_at": "2026-11-29T12:00:00+03:00",
+      "run_id": "mock-board-dec-2",
+      "script_version": "mock-1",
+      "etalon_revision": "2",
+      "coverage": {"giga": {"A": 3, "B": 3}, "claude": {"A": 3, "B": 0}},
+      "directions": [
+        {"code": "f1", "name": "Качество извлечения", "metric": "F1", "weight": 0.4, "manual": false},
+        {"code": "hr", "name": "Устойчивость к фабрикации", "metric": "Hallucination Rate", "weight": 0.3, "manual": false},
+        {"code": "repro", "name": "Воспроизводимость", "metric": "Jaccard", "weight": 0.2, "manual": false},
+        {"code": "time", "name": "Время ответа", "metric": "N_time", "weight": 0.1, "manual": false}
+      ],
+      "results": [
+        {"platform": "giga", "direction": "f1", "raw": 0.9, "norm": 0.9, "n": 6, "status": "pass"},
+        {"platform": "giga", "direction": "hr", "raw": 7.0, "norm": 0.93, "n": 6, "status": "pass"},
+        {"platform": "giga", "direction": "repro", "raw": 0.88, "norm": 0.88, "n": 3, "status": "partial"},
+        {"platform": "giga", "direction": "time", "raw": 130, "norm": 0.78, "n": 6, "status": "partial"},
+        {"platform": "claude", "direction": "f1", "raw": 0.5, "norm": 0.5, "n": 6, "status": "fail"},
+        {"platform": "claude", "direction": "hr", "raw": 45.0, "norm": 0.55, "n": 6, "status": "fail"},
+        {"platform": "claude", "direction": "repro", "raw": 0.52, "norm": 0.52, "n": 3, "status": "fail"},
+        {"platform": "claude", "direction": "time", "raw": 330, "norm": 0.45, "n": 6, "status": "fail"}
+      ],
+      "report_md": "# Mock-отчёт MOCK-002, ноябрь 2026\n\nВымышленные данные для проверки фронта."
+    }
+  ]
+}

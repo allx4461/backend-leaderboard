@@ -1,0 +1,30 @@
+{
+  "format": "v1",
+  "title": "Mock: проверка контрагентов",
+  "industry": "Финансы",
+  "domain": "Комплаенс",
+  "case": "MOCK-003",
+  "tested_on": "2026-11-27",
+  "tested_on_by_platform": {"giga": "2026-11-27", "claude": "2026-11-28"},
+  "computed_at": "2026-11-29T12:00:00+03:00",
+  "run_id": "mock-single-dec",
+  "script_version": "mock-1",
+  "coverage": {"giga": {"A": 3, "B": 3}, "claude": {"A": 3, "B": 3}},
+  "directions": [
+    {"code": "f1", "name": "Качество извлечения", "metric": "F1", "weight": 0.4, "manual": false},
+    {"code": "hr", "name": "Устойчивость к фабрикации", "metric": "Hallucination Rate", "weight": 0.3, "manual": false},
+    {"code": "repro", "name": "Воспроизводимость", "metric": "Jaccard", "weight": 0.2, "manual": false},
+    {"code": "time", "name": "Время ответа", "metric": "N_time", "weight": 0.1, "manual": false}
+  ],
+  "results": [
+    {"platform": "giga", "direction": "f1", "raw": 0.96, "norm": 0.96, "n": 6, "status": "pass"},
+    {"platform": "giga", "direction": "hr", "raw": 2.0, "norm": 0.98, "n": 6, "status": "pass"},
+    {"platform": "giga", "direction": "repro", "raw": 0.97, "norm": 0.97, "n": 3, "status": "pass"},
+    {"platform": "giga", "direction": "time", "raw": 48, "norm": 0.92, "n": 6, "status": "pass"},
+    {"platform": "claude", "direction": "f1", "raw": 0.9, "norm": 0.9, "n": 6, "status": "pass"},
+    {"platform": "claude", "direction": "hr", "raw": 8.0, "norm": 0.92, "n": 6, "status": "pass"},
+    {"platform": "claude", "direction": "repro", "raw": 0.91, "norm": 0.91, "n": 3, "status": "pass"},
+    {"platform": "claude", "direction": "time", "raw": 120, "norm": 0.8, "n": 6, "status": "partial"}
+  ],
+  "report_md": "# Mock-отчёт MOCK-003, ноябрь 2026\n\nВымышленные данные для проверки фронта."
+}

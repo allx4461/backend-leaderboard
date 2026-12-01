@@ -17,17 +17,11 @@ def _client(tmp_path):
         json={"username": "admin", "password": "test-password"},
     )
     assert login.status_code == 204
-    response = client.put(
-        "/api/cases/RZD-001",
-        json={
-            "public_code": "K01",
-            "title": "Проверка ссылок",
-            "industry": "Транспорт",
-            "domain": "Логистика",
-        },
-    )
-    assert response.status_code == 204
     return client
+
+
+META = {"title": "Проверка ссылок", "industry": "Транспорт", "domain": "Логистика", "public_code": "K01"}
+FESKO = {"title": "FESKO-001", "industry": "Энергетика", "domain": "Корпоративные закупки"}
 
 
 def _report(results):
@@ -35,6 +29,7 @@ def _report(results):
         "format": "v1",
         "cases": [
             {
+                **META,
                 "case": "RZD-001",
                 "tested_on": "2026-11-13",
                 "tested_on_by_platform": {"giga": "2026-11-13", "claude": "2026-11-16"},
@@ -68,15 +63,6 @@ def test_preview_requires_admin_and_repeat_report_reuses_draft(tmp_path):
         json={"username": "admin", "password": "test-password"},
     )
     assert login.status_code == 204
-    client.put(
-        "/api/cases/RZD-001",
-        json={
-            "public_code": "K01",
-            "title": "Проверка",
-            "industry": "Транспорт",
-            "domain": "Логистика",
-        },
-    )
 
     report = _report([])
     first_upload = client.post("/api/uploads", json=report)
@@ -157,10 +143,29 @@ def test_rejects_unstandardized_and_unknown_input(tmp_path):
     invalid = _report(
         [{"platform": "giga", "direction": "f1", "raw": 0.8, "norm": 0.8, "status": "pass"}]
     )
-    invalid["cases"][0]["case"] = "FESKO-001"
+    del invalid["cases"][0]["industry"]
     response = client.post("/api/uploads", json=invalid)
     assert response.status_code == 422
-    assert "unknown cases" in response.json()["detail"]
+    assert "industry" in response.text
+
+
+def test_case_description_comes_from_report_and_is_updated(tmp_path):
+    client = _client(tmp_path)
+    report = _report([{"platform": "giga", "direction": "f1", "raw": 0.8, "norm": 0.8, "status": "pass"},
+                      {"platform": "giga", "direction": "time", "raw": 100, "norm": 0.9, "status": "pass"}])
+    first = client.post("/api/uploads", json=report).json()["upload_ids"][0]
+    client.put(f"/api/uploads/{first}/values/giga/time", json={"norm": 0.9, "status": "pass"})
+    assert client.post(f"/api/uploads/{first}/publish").status_code == 204
+
+    case = client.get("/api/leaderboard", params={"period": "month", "at": "2026-11-20"}).json()["cases"][0]
+    assert (case["title"], case["industry"], case["domain"], case["public_code"]) == (
+        "Проверка ссылок", "Транспорт", "Логистика", "K01")
+
+    report["cases"][0].update(run_id="run-2", domain="Закупки", public_code=None)
+    second = client.post("/api/uploads", json=report).json()["upload_ids"][0]
+    assert second != first
+    case = client.get("/api/leaderboard", params={"period": "month", "at": "2026-11-20"}).json()["cases"][0]
+    assert (case["domain"], case["public_code"]) == ("Закупки", "RZD-001")
 
 
 def test_platform_dates_are_selected_independently(tmp_path):
@@ -217,15 +222,14 @@ def test_common_file_accepts_updated_at_but_rejects_bad_fields(tmp_path):
 
 def test_leaderboard_uses_measurement_dates_and_comparable_group_deltas(tmp_path):
     client = _client(tmp_path)
-    assert client.put(
-        "/api/cases/FESKO-001",
-        json={"public_code": "K02", "title": "Второй кейс", "industry": "Транспорт", "domain": "Закупки"},
-    ).status_code == 204
 
-    def publish(case, measured, computed, norm, revision):
+    def publish(case, measured, computed, norm, revision, domain="Логистика"):
         body = {
             "format": "v1",
             "case": case,
+            "title": case,
+            "industry": "Транспорт",
+            "domain": domain,
             "tested_on": measured,
             "computed_at": computed,
             "run_id": f"{case}-{measured}",
@@ -241,7 +245,7 @@ def test_leaderboard_uses_measurement_dates_and_comparable_group_deltas(tmp_path
     publish("RZD-001", "2026-09-10", "2026-09-11T00:00:00Z", 0.4, 1)
     publish("RZD-001", "2026-10-10", "2026-12-25T00:00:00Z", 0.1, 1)
     publish("RZD-001", "2026-12-21", "2026-12-22T00:00:00Z", 0.8, 2)
-    publish("FESKO-001", "2026-11-10", "2026-11-11T00:00:00Z", 0.6, 1)
+    publish("FESKO-001", "2026-11-10", "2026-11-11T00:00:00Z", 0.6, 1, domain="Закупки")
 
     response = client.get("/api/leaderboard", params={"period": "quarter", "at": "2026-12-25"})
     assert response.status_code == 200
@@ -278,15 +282,7 @@ def test_admin_login_logout_and_mutation_auth(tmp_path):
     os.environ["ADMIN_PASSWORD"] = "test-password"
     client = TestClient(create_app(str(tmp_path / "auth.db")))
 
-    response = client.put(
-        "/api/cases/DEMO-001",
-        json={
-            "public_code": "D01",
-            "title": "Демо",
-            "industry": "Демо",
-            "domain": "Демо",
-        },
-    )
+    response = client.post("/api/uploads", json=_report([]))
     assert response.status_code == 401
 
     wrong = client.post(
@@ -301,15 +297,7 @@ def test_admin_login_logout_and_mutation_auth(tmp_path):
     )
     assert login.status_code == 204
     assert client.get("/api/auth/me").json()["role"] == "admin"
-    assert client.put(
-        "/api/cases/DEMO-001",
-        json={
-            "public_code": "D01",
-            "title": "Демо",
-            "industry": "Демо",
-            "domain": "Демо",
-        },
-    ).status_code == 204
+    assert client.post("/api/uploads", json=_report([])).status_code == 201
 
     assert client.post("/api/auth/logout").status_code == 204
     assert client.get("/api/auth/me").status_code == 401
@@ -321,19 +309,10 @@ def test_compact_v2_upload_creates_draft_with_only_platform_scores(tmp_path):
     os.environ["ADMIN_PASSWORD"] = "test-password"
     client = TestClient(create_app(str(tmp_path / "v2.db")))
     assert client.post("/api/auth/login", json={"username": "admin", "password": "test-password"}).status_code == 204
-    assert client.put(
-        "/api/cases/FESKO-001",
-        json={
-            "public_code": "FESKO-001",
-            "title": "FESKO-001",
-            "industry": "Энергетика",
-            "domain": "Корпоративные закупки",
-        },
-    ).status_code == 204
-
     response = client.post(
         "/api/uploads",
         json={
+            **FESKO,
             "format": "v2",
             "case": "FESKO-001",
             "tested_on": "2026-11-13",
@@ -364,18 +343,10 @@ def test_report_upload_is_admin_only_and_download_requires_published(tmp_path):
     ).status_code == 401
 
     assert client.post("/api/auth/login", json={"username": "admin", "password": "test-password"}).status_code == 204
-    assert client.put(
-        "/api/cases/FESKO-001",
-        json={
-            "public_code": "FESKO-001",
-            "title": "FESKO-001",
-            "industry": "Энергетика",
-            "domain": "Корпоративные закупки",
-        },
-    ).status_code == 204
     upload = client.post(
         "/api/uploads",
         json={
+            **FESKO,
             "format": "v2",
             "case": "FESKO-001",
             "tested_on": "2026-11-13",

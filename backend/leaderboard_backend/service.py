@@ -8,7 +8,6 @@ from datetime import date, timedelta
 from typing import Literal
 
 from .models import (
-    CaseRegistryEntry,
     CaseReport,
     CompactCaseReport,
     ManualValue,
@@ -94,10 +93,12 @@ class LeaderboardService:
             },
         )
 
-    def upsert_case(self, case_id: str, entry: CaseRegistryEntry) -> None:
-        """Добавить кейс в справочник или обновить его описание."""
+    def create_drafts(self, report: ReportEnvelope | SingleCaseReport) -> list[int]:
+        """Обновить описание кейсов из отчёта и создать черновик для каждого."""
+        cases = report.cases if isinstance(report, ReportEnvelope) else [report]
         with connect(self.db_path) as db:
-            db.execute(
+            # shortcut: описание кейса хранится одно на кейс и берётся из последней загрузки, даже черновой; если нужно описание на замер, перенести поля в uploads
+            db.executemany(
                 """
                 INSERT INTO cases(id, public_code, title, company, industry, domain)
                 VALUES (?, ?, ?, ?, ?, ?)
@@ -105,23 +106,9 @@ class LeaderboardService:
                     public_code=excluded.public_code, title=excluded.title,
                     company=excluded.company, industry=excluded.industry, domain=excluded.domain
                 """,
-                (case_id, entry.public_code, entry.title, entry.company, entry.industry, entry.domain),
+                [(item.case, item.public_code or item.case, item.title, item.company, item.industry, item.domain)
+                 for item in cases],
             )
-
-    def create_drafts(self, report: ReportEnvelope | SingleCaseReport) -> list[int]:
-        """Проверить наличие кейсов в справочнике и создать черновик для каждого."""
-        cases = report.cases if isinstance(report, ReportEnvelope) else [report]
-        with connect(self.db_path) as db:
-            case_ids = [item.case for item in cases]
-            existing = {
-                row["id"]
-                for row in db.execute(
-                    f"SELECT id FROM cases WHERE id IN ({','.join('?' for _ in case_ids)})", case_ids
-                )
-            }
-            missing = sorted(set(case_ids) - existing)
-            if missing:
-                raise DomainError(f"unknown cases in registry: {', '.join(missing)}")
             upload_ids = []
             for item in cases:
                 same_draft = db.execute(

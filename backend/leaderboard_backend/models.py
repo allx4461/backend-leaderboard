@@ -31,7 +31,18 @@ class Result(BaseModel):
     status: Status
 
 
-class CaseReport(BaseModel):
+class CaseMeta(BaseModel):
+    """Описание кейса: приходит в каждом отчёте, отдельного справочника нет."""
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=256)
+    industry: str = Field(min_length=1, max_length=128)
+    domain: str = Field(min_length=1, max_length=128)
+    public_code: str | None = Field(default=None, min_length=1, max_length=64)
+    company: str | None = Field(default=None, max_length=256)
+
+
+class CaseReport(CaseMeta):
     model_config = ConfigDict(extra="forbid")
 
     case: str = Field(min_length=1, max_length=64)
@@ -76,7 +87,7 @@ class SingleCaseReport(CaseReport):
     format: Literal["v1"]
 
 
-class CompactCaseReport(BaseModel):
+class CompactCaseReport(CaseMeta):
     """Минимальный формат для лидерборда: только баллы опубликованных платформ."""
     model_config = ConfigDict(extra="forbid")
 
@@ -113,16 +124,6 @@ class ReportEnvelope(BaseModel):
         if len(case_ids) != len(set(case_ids)):
             raise ValueError("each case may occur only once in an upload")
         return self
-
-
-class CaseRegistryEntry(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    public_code: str = Field(min_length=1, max_length=64)
-    title: str = Field(min_length=1, max_length=256)
-    company: str | None = Field(default=None, max_length=256)
-    industry: str = Field(min_length=1, max_length=128)
-    domain: str = Field(min_length=1, max_length=128)
 
 
 class ManualValue(BaseModel):

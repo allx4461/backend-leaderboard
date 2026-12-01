@@ -13,7 +13,6 @@ from .auth import (
     set_session_cookie,
 )
 from .models import (
-    CaseRegistryEntry,
     CompactCaseReport,
     LoginRequest,
     ManualValue,
@@ -37,11 +36,6 @@ def create_app(db_path: str | None = None) -> FastAPI:
 
     def domain_error(error: DomainError) -> HTTPException:
         return HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error))
-
-    @app.put("/api/cases/{case_id}", status_code=status.HTTP_204_NO_CONTENT)
-    def put_case(case_id: str, entry: CaseRegistryEntry, _: dict = Depends(require_admin)) -> Response:
-        service.upsert_case(case_id, entry)
-        return Response(status_code=status.HTTP_204_NO_CONTENT)
 
     @app.post("/api/uploads", status_code=status.HTTP_201_CREATED)
     def upload(
