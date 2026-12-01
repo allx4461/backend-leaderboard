@@ -1,8 +1,9 @@
 :root {
   font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
   color: #334048;
-  background: #f2f4f7;
+  background-color: var(--page-background);
   font-synthesis: none;
+  --page-background: #f2f4f7;
   --surface: #fff;
   --line: #d7dce1;
   --muted: #596875;
@@ -16,8 +17,21 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body { margin: 0; min-width: 320px; }
+html {
+  overflow-x: clip;
+  overscroll-behavior: none;
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background-color: var(--page-background);
+  overscroll-behavior: none;
+}
+#root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
 body:has(dialog[open]) { overflow: hidden; }
 button, select, input, textarea { font: inherit; color: inherit; }
 button, summary { cursor: pointer; }
@@ -43,7 +57,7 @@ p { line-height: 1.55; }
   overflow-x: clip;
   padding-block: 48px 64px;
   background:
-    linear-gradient(180deg, rgb(242 244 247 / 0%) 55%, #f2f4f7 100%),
+    linear-gradient(180deg, transparent 55%, var(--page-background) 100%),
     linear-gradient(90deg, rgb(236 238 243 / 90%) 0%, rgb(236 238 243 / 55%) 35%, transparent 62%),
     url("./assets/leaderboard-hero.jpg") center top / cover no-repeat,
     #e4e6ec;
@@ -221,7 +235,10 @@ p { line-height: 1.55; }
   padding-block: 4px 14px;
 }
 .toolbar > .button { padding: 10px 18px; font-size: 13px; }
-.table-scroll { overflow-x: auto; }
+.table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
 table { border-collapse: collapse; width: 100%; }
 .leaderboard-table {
   --platform-width: 190px;
