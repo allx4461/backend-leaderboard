@@ -1,0 +1,96 @@
+.case-viewer[open] {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--surface);
+  color: inherit;
+}
+
+.case-viewer-header,
+.case-viewer-nav,
+.case-viewer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.case-viewer-header {
+  gap: 1rem;
+  padding: .625rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: #f2f4f7;
+}
+
+.case-viewer-header h2 {
+  flex: 1 1 12rem;
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+.case-viewer-actions {
+  gap: .5rem;
+}
+
+.case-viewer-nav {
+  gap: .5rem;
+  padding: .5rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.case-viewer-nav .case-viewer-upload {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.case-viewer-nav .case-viewer-upload select {
+  width: auto;
+  max-width: min(100%, 22rem);
+}
+
+.case-viewer-body {
+  overflow: auto;
+  padding: 1.25rem;
+}
+
+.case-viewer-body--report {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+}
+
+.case-viewer-body--report iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.case-viewer-message {
+  place-self: center;
+  margin: 1rem;
+  text-align: center;
+}
+
+.case-viewer-message .notice {
+  justify-items: center;
+  background: transparent;
+}
+
+@media (max-width: 720px) {
+  .case-viewer-header,
+  .case-viewer-nav,
+  .case-viewer-body:not(.case-viewer-body--report) {
+    padding-inline: .85rem;
+  }
+}

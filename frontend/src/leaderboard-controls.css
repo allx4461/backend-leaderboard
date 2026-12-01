@@ -1,0 +1,256 @@
+.leaderboard-control {
+  position: relative;
+}
+
+.leaderboard-control summary {
+  list-style: none;
+}
+
+.leaderboard-control summary::-webkit-details-marker {
+  display: none;
+}
+
+.leaderboard-control .control-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-radius: 8px;
+  background: #fff;
+  color: #334048;
+  font-weight: 600;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.leaderboard-control .control-chevron {
+  display: block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  transition: transform .2s;
+}
+
+.leaderboard-control .leaderboard-control-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  background: #fff;
+  border-radius: 12px;
+}
+
+.period-picker > .control-trigger {
+  gap: 10px;
+  border: 0;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.period-picker[open] > .control-trigger,
+.period-picker > .control-trigger:hover {
+  background: #334048;
+  color: #fff;
+}
+
+.period-picker[open] > .control-trigger .control-chevron {
+  transform: rotate(180deg);
+}
+
+.period-picker > .leaderboard-control-panel {
+  right: 0;
+  z-index: 30;
+  width: max-content;
+  min-width: 120px;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  box-shadow: var(--shadow);
+}
+
+.quarter-options {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quarter-options button,
+.leaderboard-control .period-custom > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: transparent;
+  font-size: 14px;
+  text-align: left;
+}
+
+.quarter-options button:hover,
+.quarter-options button[aria-current] {
+  background: #334048;
+  color: #fff;
+}
+
+.period-custom > summary:hover {
+  background: #f2f4f7;
+}
+
+.period-custom > summary .control-chevron {
+  transform: rotate(-90deg);
+}
+
+.period-custom[open] > summary .control-chevron {
+  transform: none;
+}
+
+.period-custom-fields {
+  display: grid;
+  gap: 10px;
+  width: min(260px, calc(100vw - 44px));
+  padding: 10px 8px 4px;
+}
+
+.period-custom-fields .period-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filter-picker {
+  width: 290px;
+  max-width: 100%;
+}
+
+.filter-picker > .control-trigger {
+  gap: 4px;
+  border: 1px solid var(--line);
+  padding: 10px 18px;
+  font-size: 13px;
+}
+
+.filter-picker[open] > .control-trigger,
+.filter-picker > .control-trigger:hover {
+  border-color: #d3def8;
+  background: var(--claude-soft);
+  color: var(--claude);
+}
+
+.filter-trigger-mark::before {
+  content: "+";
+}
+
+.filter-picker[open] .filter-trigger-mark::before {
+  content: "−";
+}
+
+.filter-picker > .leaderboard-control-panel {
+  inset-inline-start: 0;
+  z-index: 40;
+  width: 290px;
+  max-width: calc(100vw - 48px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px rgb(51 64 72 / 18%);
+}
+
+.filter-picker .filter-list {
+  display: block;
+  max-height: min(420px, 60vh);
+  padding: 10px;
+  overflow-y: auto;
+  border-radius: inherit;
+}
+
+.filter-picker .filter-options {
+  margin: 6px 0 0;
+}
+
+.filter-picker .filter-options summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 6px;
+  padding: 8px;
+  background: #f2f4f7;
+  font-size: 13px;
+}
+
+.filter-options:not([open]) .control-chevron {
+  transform: rotate(-90deg);
+}
+
+.filter-picker .filter-options label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.filter-picker .filter-options label:hover {
+  background: var(--claude-soft);
+}
+
+.filter-picker .filter-options input {
+  appearance: none;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid #8b97a0;
+  border-radius: 3px;
+}
+
+.filter-picker .filter-options input:checked {
+  border-color: var(--claude);
+  background: var(--claude);
+}
+
+.filter-picker .filter-actions {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.filter-action {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--claude);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.filter-action:hover {
+  background: var(--claude-soft);
+}
+
+@media (max-width: 900px) {
+  .filter-picker {
+    flex: 1 1 120px;
+    width: auto;
+  }
+
+  .filter-picker > .leaderboard-control-panel {
+    width: calc(100vw - 52px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard-control .control-trigger,
+  .leaderboard-control .control-chevron {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .filter-picker .filter-options input {
+    appearance: auto;
+  }
+}
