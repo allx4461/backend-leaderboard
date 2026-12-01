@@ -352,24 +352,6 @@ th, td { text-align: left; }
 .benchmark-info details p { max-width: 1100px; margin: 0 24px 16px; }
 .benchmark-info details p { font-size: 14px; line-height: 21px; }
 .benchmark-info details > :last-child { margin-bottom: 22px; }
-.benchmark-links {
-  max-width: 32rem;
-  margin: 0 24px;
-  padding: 0;
-  list-style: none;
-}
-.benchmark-links li + li { border-top: 1px solid #dcd0f2; }
-.benchmark-links a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding-block: 8px;
-  color: var(--giga);
-  font-size: 14px;
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
-.benchmark-links a:hover { text-decoration-thickness: 2px; }
 .back-link { margin: 6px 0 80px; padding: 8px 14px; border-color: var(--giga); }
 
 .result { min-width: 0; padding: 1rem; overflow: hidden; }
