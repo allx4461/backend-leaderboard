@@ -370,6 +370,38 @@ def test_report_upload_is_admin_only_and_download_requires_published(tmp_path):
     assert response.content == b"<html>report</html>"
 
 
+def test_reports_stay_bound_to_their_upload_regardless_of_order(tmp_path):
+    os.environ["LEADERBOARD_REPORTS_DIR"] = str(tmp_path / "reports")
+    client = _client(tmp_path)
+    ids = {}
+    for n in (1, 2, 3):
+        response = client.post("/api/uploads", json={
+            **FESKO, "format": "v2", "case": f"T-00{n}", "tested_on": "2026-11-13",
+            "run_id": f"run-{n}", "platforms": {"giga": 50 + n},
+        })
+        ids[n] = response.json()["upload_ids"][0]
+    assert len(set(ids.values())) == 3
+
+    for n in (3, 1, 2):
+        assert client.put(
+            f"/api/uploads/{ids[n]}/report",
+            content=f"<html>REPORT-{n}</html>".encode(),
+            headers={"Content-Type": "text/html", "X-Report-Filename": f"case{n}.html"},
+        ).status_code == 204
+    for n in (1, 2, 3):
+        assert client.post(f"/api/uploads/{ids[n]}/publish").status_code == 204
+
+    for n in (1, 2, 3):
+        assert client.get(f"/api/uploads/{ids[n]}/report").content == f"<html>REPORT-{n}</html>".encode()
+    leaderboard = client.get("/api/leaderboard?period=quarter&at=2026-11-13").json()
+    on_board = {item["id"]: item["platforms"]["giga"]["upload_id"] for item in leaderboard["cases"]}
+    assert on_board == {f"T-00{n}": ids[n] for n in (1, 2, 3)}
+
+    assert client.put(
+        "/api/uploads/999/report", content=b"x", headers={"Content-Type": "text/html"}
+    ).status_code == 422
+
+
 def test_session_cookie_is_secure_by_default():
     os.environ.pop("LEADERBOARD_COOKIE_SECURE", None)
     response = Response()
