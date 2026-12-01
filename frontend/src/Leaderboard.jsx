@@ -219,7 +219,7 @@ function BenchmarkInfo() {
       </details>
       <details name="benchmark-info">
         <summary>Полезные ссылки</summary>
-        <ul>
+        <ul className="benchmark-links" role="list">
           <li><a href="/docs">Документация API</a></li>
           <li><a href="/admin">Управление загрузками</a></li>
         </ul>
