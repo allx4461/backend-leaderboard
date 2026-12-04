@@ -119,15 +119,23 @@
 }
 
 .filter-picker {
-  width: 290px;
   max-width: 100%;
 }
 
 .filter-picker > .control-trigger {
-  gap: 4px;
+  gap: 5px;
+  min-height: 34px;
   border: 1px solid var(--line);
-  padding: 10px 18px;
+  padding: 7px 12px;
   font-size: 13px;
+}
+
+.filter-picker > .control-trigger::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  background: currentColor;
+  clip-path: polygon(0 10%, 100% 10%, 61% 52%, 61% 89%, 40% 77%, 40% 52%);
 }
 
 .filter-picker[open] > .control-trigger,
@@ -137,19 +145,11 @@
   color: var(--claude);
 }
 
-.filter-trigger-mark::before {
-  content: "+";
-}
-
-.filter-picker[open] .filter-trigger-mark::before {
-  content: "−";
-}
-
 .filter-picker > .leaderboard-control-panel {
   inset-inline-start: 0;
+  top: calc(100% + 5px);
   z-index: 40;
-  width: 290px;
-  max-width: calc(100vw - 48px);
+  width: min(310px, calc(100vw - 32px));
   overflow: hidden;
   border: 1px solid var(--line);
   box-shadow: 0 8px 30px rgb(51 64 72 / 18%);
@@ -229,17 +229,6 @@
 
 .filter-action:hover {
   background: var(--claude-soft);
-}
-
-@media (max-width: 900px) {
-  .filter-picker {
-    flex: 1 1 120px;
-    width: auto;
-  }
-
-  .filter-picker > .leaderboard-control-panel {
-    width: calc(100vw - 52px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

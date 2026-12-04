@@ -49,8 +49,8 @@ export function formatDelta(value) {
   return Number.isFinite(value) ? changes.format(value) : '—';
 }
 
-export function caseCount(count) {
-  const word = { one: 'кейс', few: 'кейса', many: 'кейсов' }[plurals.select(count)];
+export function taskCount(count) {
+  const word = { one: 'задача', few: 'задачи' }[plurals.select(count)] ?? 'задач';
   return count + ' ' + word;
 }
 

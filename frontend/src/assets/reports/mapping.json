@@ -1,0 +1,210 @@
+{
+  "EN-001": {
+    "default": {
+      "key": "EN-001-available",
+      "file": "EN-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {
+      "Q3 2026": {
+        "key": "EN-001-available",
+        "file": "EN-001_отчет.html",
+        "label": "Доступная версия отчёта · дата прогона указана внутри"
+      }
+    }
+  },
+  "FESKO-001": {
+    "default": {
+      "key": "FESKO-001-available",
+      "file": "FESKO-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {
+      "Q4 2026": {
+        "key": "FESKO-001-Q4 2026",
+        "file": "FESKO-001_отчет_13.11.2026.html",
+        "label": "Q4 2026"
+      },
+      "Q3 2026": {
+        "key": "FESKO-001-available",
+        "file": "FESKO-001_отчет.html",
+        "label": "Доступная версия отчёта · дата прогона указана внутри"
+      }
+    }
+  },
+  "GAZ-001": {
+    "default": {
+      "key": "GAZ-001-available",
+      "file": "GAZ-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {
+      "Q3 2026": {
+        "key": "GAZ-001-available",
+        "file": "GAZ-001_отчет.html",
+        "label": "Доступная версия отчёта · дата прогона указана внутри"
+      }
+    }
+  },
+  "GAZ-002": {
+    "default": {
+      "key": "GAZ-002-available",
+      "file": "GAZ-002_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {
+      "Q3 2026": {
+        "key": "GAZ-002-available",
+        "file": "GAZ-002_отчет.html",
+        "label": "Доступная версия отчёта · дата прогона указана внутри"
+      }
+    }
+  },
+  "GPN-001": {
+    "default": {
+      "key": "GPN-001-available",
+      "file": "GPN-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "IRG-001": {
+    "default": {
+      "key": "IRG-001-available",
+      "file": "IRG-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "MFG-001": {
+    "default": {
+      "key": "MFG-001-available",
+      "file": "MFG-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "MFG-002": {
+    "default": {
+      "key": "MFG-002-available",
+      "file": "MFG-002_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "MGN-001": {
+    "default": {
+      "key": "MGN-001-available",
+      "file": "MGN-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "MGN-002": {
+    "default": {
+      "key": "MGN-002-available",
+      "file": "MGN-002_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "NAP-001": {
+    "default": {
+      "key": "NAP-001-available",
+      "file": "NAP-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "POLUS-001": {
+    "default": {
+      "key": "POLUS-001-available",
+      "file": "POLUS-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "RPOLE-001": {
+    "default": {
+      "key": "RPOLE-001-available",
+      "file": "RPOLE-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "RZD-001": {
+    "default": {
+      "key": "RZD-001-available",
+      "file": "RZD-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {
+      "Q4 2026": {
+        "key": "RZD-001-Q4 2026",
+        "file": "RZD-001_отчет_13.11.2026.html",
+        "label": "Q4 2026"
+      },
+      "Q3 2026": {
+        "key": "RZD-001-available",
+        "file": "RZD-001_отчет.html",
+        "label": "Доступная версия отчёта · дата прогона указана внутри"
+      }
+    }
+  },
+  "SBER-001": {
+    "default": {
+      "key": "SBER-001-available",
+      "file": "SBER-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "SBER-002": {
+    "default": {
+      "key": "SBER-002-available",
+      "file": "SBER-002_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "SBER-003": {
+    "default": {
+      "key": "SBER-003-available",
+      "file": "SBER-003_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "SPA-001": {
+    "default": {
+      "key": "SPA-001-available",
+      "file": "SPA-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "UDO-001": {
+    "default": {
+      "key": "UDO-001-available",
+      "file": "UDO-001_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "UDO-002": {
+    "default": {
+      "key": "UDO-002-available",
+      "file": "UDO-002_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  },
+  "UDO-003": {
+    "default": {
+      "key": "UDO-003-available",
+      "file": "UDO-003_отчет.html",
+      "label": "Доступная версия отчёта"
+    },
+    "quarters": {}
+  }
+}

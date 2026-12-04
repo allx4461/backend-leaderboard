@@ -116,7 +116,7 @@ p { line-height: 1.55; }
 
 .hero h1 {
   position: relative;
-  font-size: clamp(56px, 8vw, 104px);
+  font-size: clamp(38px, 6.1vw, 86px);
   line-height: 1.05;
   margin-block: 4px 24px;
 }
@@ -124,13 +124,10 @@ p { line-height: 1.55; }
 .lead {
   position: relative;
   isolation: isolate;
-  width: fit-content;
-  max-width: 100%;
+  max-width: 640px;
   font-size: 16px;
   line-height: 22px;
 }
-
-.lead > span { display: block; white-space: nowrap; }
 
 .lead::before {
   content: "";
@@ -143,7 +140,6 @@ p { line-height: 1.55; }
 
 .metric-heading { margin-block: 56px 18px; }
 .metric-heading h2, .comparison > h2 { font-size: 36px; letter-spacing: normal; }
-.metric-heading h2 { cursor: help; }
 .metric-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
@@ -227,14 +223,19 @@ p { line-height: 1.55; }
 .comparison > h2 { margin-bottom: 20px; }
 .comparison-panel { padding: 12px 16px 8px; border: 0; border-radius: 20px; }
 .toolbar {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 24px;
-  padding-block: 4px 14px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
-.toolbar > .button { padding: 10px 18px; font-size: 13px; }
+.toolbar > .button {
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
 .table-scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -248,15 +249,6 @@ table { border-collapse: collapse; width: 100%; }
 }
 .leaderboard-table .platform-column { width: var(--platform-width); }
 th, td { text-align: left; }
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .leaderboard-table thead th {
   padding-block: 10px;
   text-transform: uppercase;
@@ -264,6 +256,7 @@ th, td { text-align: left; }
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+.leaderboard-table thead th:first-child { padding-inline-start: var(--toggle-width); }
 .leaderboard-table td { font-size: 26px; font-weight: 600; }
 .leaderboard-table tbody th { font-weight: 600; }
 .leaderboard-table tbody tr { border-top: 1px solid #e6e9ed; cursor: pointer; }
@@ -289,18 +282,77 @@ th, td { text-align: left; }
   min-height: 69px;
   font-size: 20px;
 }
-.domain-toggle { padding-inline-start: 18px; font-weight: 400; }
+.domain-toggle { padding-inline-start: 18px; }
+.domain-toggle i, .benchmark-info summary::after {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+  transition: transform .15s;
+}
+.domain-row.open .domain-toggle i { transform: rotate(225deg); }
 .domain-button small { margin-inline-start: 6px; }
-.case-button {
+.case-label {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 4px;
   min-height: 63px;
+  padding-block: 10px;
   padding-inline-start: calc(var(--toggle-width) + 50px);
+  padding-inline-end: 8px;
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
-.domain-button small, .case-button small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.case-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  align-items: baseline;
+}
+.report-button {
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--claude);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: left;
+}
+.report-button:hover, .report-button:focus-visible {
+  background: var(--claude-soft);
+  text-decoration: underline;
+}
+.domain-button small, .case-label small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.score-help-trigger {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+}
+.score-help {
+  position: fixed;
+  z-index: 100;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: min(90vh, calc(100vh - 16px));
+  overflow: auto;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #334048;
+  color: #fff;
+  font-size: 13px;
+  box-shadow: 0 8px 30px rgb(0 0 0 / 25%);
+}
+.score-help p + p { margin-top: 6px; }
+.score-help a { color: inherit; text-underline-offset: 3px; }
+.score-help :focus-visible { outline-color: #fff; }
 .notice {
   display: grid;
   justify-items: start;
@@ -324,6 +376,7 @@ th, td { text-align: left; }
   border-radius: 20px;
   background: var(--surface);
   overflow: clip;
+  scroll-margin-top: 16px;
 }
 .benchmark-info details[open] { background: #eee9f8; }
 .benchmark-info summary {
@@ -337,18 +390,13 @@ th, td { text-align: left; }
 .benchmark-info summary::-webkit-details-marker { display: none; }
 .benchmark-info details:not([open]) summary:hover { background: var(--giga); color: #fff; }
 .benchmark-info summary:focus-visible { outline-offset: -3px; }
-.benchmark-info summary::before, .benchmark-info summary::after {
+.benchmark-info summary::after {
   content: "";
   position: absolute;
-  top: 50%;
+  top: calc(50% - 5px);
   right: 24px;
-  width: 14px;
-  height: 2px;
-  border-radius: 1px;
-  background: currentColor;
 }
-.benchmark-info summary::after { transform: rotate(90deg); }
-.benchmark-info details[open] summary::after { transform: none; }
+.benchmark-info details[open] summary::after { transform: rotate(225deg); }
 .benchmark-info details p { max-width: 1100px; margin: 0 24px 16px; }
 .benchmark-info details p { font-size: 14px; line-height: 21px; }
 .benchmark-info details > :last-child { margin-bottom: 22px; }
@@ -429,8 +477,8 @@ th, td { text-align: left; }
 @media (max-width: 900px) {
   .leaderboard-page .container { padding-inline: 16px; }
   .hero { padding-top: 64px; }
-  .benchmark-link { right: 16px; }
-  .lead > span { display: inline; white-space: normal; }
+  .benchmark-link { position: static; margin-bottom: 14px; }
+  .metric-heading { gap: 10px; }
   .lead::before { inset: -50px -30px -40px; }
   .metric-heading h2, .comparison > h2 { font-size: 28px; }
   .metric-cards { grid-template-columns: 1fr; }
@@ -438,19 +486,14 @@ th, td { text-align: left; }
   .platform-label { padding: 6px 16px; font-size: 17px; }
   .metric-value .score { font-size: 30px; }
   .comparison-panel { padding: 8px; }
-  .toolbar { gap: 10px; }
   .leaderboard-table { --platform-width: 84px; --toggle-width: 28px; }
   .leaderboard-table thead th { font-size: 10px; letter-spacing: 0; }
   .leaderboard-table td { font-size: 18px; }
   .domain-toggle { padding-inline-start: 6px; }
-  .case-button { padding-inline-start: calc(var(--toggle-width) + 6px); }
+  .case-label { padding-inline-start: calc(var(--toggle-width) + 6px); }
   .domain-button { font-size: 16px; }
   .case-row td { font-size: 15px; }
   .benchmark-info summary { font-size: 18px; }
-}
-
-@media (max-width: 620px) {
-  .benchmark-link { top: -40px; }
 }
 
 @media (max-width: 720px) {
@@ -461,7 +504,6 @@ th, td { text-align: left; }
 
 @media (max-width: 420px) {
   .form-grid { grid-template-columns: minmax(0, 1fr); }
-  .hero h1 { font-size: clamp(44px, 13.5vw, 56px); }
   .leaderboard-table { min-width: calc(100px + var(--platform-count) * var(--platform-width)); }
 }
 

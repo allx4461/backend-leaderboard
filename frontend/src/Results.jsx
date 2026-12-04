@@ -7,7 +7,18 @@ const statuses = {
   na: '—',
 };
 
-export function ResultBreakdown({ platform, result, definitions }) {
+const updatedCriterionNames = new Map([
+  ['MGN-001', new Map([
+    ['Коррекция реквизитов', 'Насколько правильно платформа исправила реквизиты документа'],
+  ])],
+  ['SBER-003', new Map([
+    ['Дедупликация внутри кейса', 'Дедупликация внутри задачи'],
+    ['Пересечение кандидатов между кейсами', 'Пересечение кандидатов между задачами'],
+  ])],
+]);
+
+export function ResultBreakdown({ platform, result, definitions, caseId }) {
+  const updatedNames = updatedCriterionNames.get(caseId);
   return (
     <article className="result panel">
       <div className="result-heading">
@@ -40,7 +51,7 @@ export function ResultBreakdown({ platform, result, definitions }) {
               return (
                 <tr key={direction.code}>
                   <th scope="row">
-                    {direction.name}
+                    {updatedNames?.get(direction.name) ?? direction.name}
                     <span className="cell-caption">{direction.metric}</span>
                     {value?.note && <span className="cell-caption">{value.note}</span>}
                   </th>

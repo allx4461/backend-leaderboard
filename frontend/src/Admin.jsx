@@ -63,45 +63,6 @@ function Login({ onLogin }) {
   );
 }
 
-function CaseEditor() {
-  const action = useAction();
-  function submit(event) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const id = values.get('id').trim();
-    const company = values.get('company').trim();
-    action.run(async () => {
-      if (!id) throw new Error('Укажите ID кейса.');
-      await api('/api/cases/' + encodeURIComponent(id), {
-        method: 'PUT',
-        json: {
-          public_code: values.get('public_code').trim(),
-          title: values.get('title').trim(),
-          company: company || null,
-          industry: values.get('industry').trim(),
-          domain: values.get('domain').trim(),
-        },
-      });
-    }, 'Кейс сохранён.');
-  }
-
-  return (
-    <form className="panel admin-panel" onSubmit={submit}>
-      <h2>Справочник кейсов</h2>
-      <div className="form-grid">
-        <label className="field">ID кейса<input name="id" placeholder="DEMO-001" required maxLength={64} /></label>
-        <label className="field">Публичный код<input name="public_code" required maxLength={64} /></label>
-        <label className="field wide">Название<input name="title" required maxLength={256} /></label>
-        <label className="field">Отрасль<input name="industry" required maxLength={128} /></label>
-        <label className="field">Домен<input name="domain" required maxLength={128} /></label>
-        <label className="field wide">Компания<input name="company" maxLength={256} /></label>
-      </div>
-      <button className="button primary" disabled={action.pending}>Сохранить кейс</button>
-      <Feedback action={action} />
-    </form>
-  );
-}
-
 function DraftCreator({ onCreated }) {
   const [source, setSource] = useState('');
   const [fileError, setFileError] = useState(null);
@@ -135,6 +96,10 @@ function DraftCreator({ onCreated }) {
   return (
     <form className="panel admin-panel" onSubmit={submit}>
       <h2>Новая загрузка</h2>
+      <p className="muted">
+        Укажите название (<code>title</code>), отрасль (<code>industry</code>) и домен (<code>domain</code>)
+        в записи каждого кейса.
+      </p>
       <label className="field">
         Файл с результатами
         <input type="file" accept=".json,application/json" onChange={readFile} />
@@ -385,10 +350,7 @@ function AdminWorkspace() {
 
   return (
     <div className="admin-workspace">
-      <div className="admin-grid">
-        <CaseEditor />
-        <DraftCreator onCreated={rememberDrafts} />
-      </div>
+      <DraftCreator onCreated={rememberDrafts} />
       <UploadManager uploadId={uploadId} createdIds={createdIds} onSelect={setUploadId} />
     </div>
   );

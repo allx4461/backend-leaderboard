@@ -145,13 +145,13 @@ export function PeriodControl({ query, data, onChange }) {
   );
 }
 
-function FilterOptions({ title, options, selected, onChange }) {
+function FilterOptions({ title, allLabel, options, selected, onChange }) {
   return (
     <details className="filter-options" open>
       <summary><Chevron />{title}</summary>
       <label>
         <input type="checkbox" checked={!selected.length} onChange={() => onChange([])} />
-        {title}
+        {allLabel}
       </label>
       {options.map((option) => (
         <label key={option}>
@@ -175,19 +175,21 @@ export function Filters({ options, filters, onChange }) {
   const count = filters.industries.length + filters.domains.length;
   return (
     <Popover
-      trigger={<><span>{count ? 'Фильтр · ' + count : 'Фильтр'}</span><span className="filter-trigger-mark" aria-hidden="true" /></>}
+      trigger={count ? `Фильтры (${count})` : 'Фильтры'}
       className="filter-picker"
     >
       {(close) => (
         <div className="filter-list">
           <FilterOptions
-            title="Все домены"
+            title="Функциональное направление"
+            allLabel="Все направления"
             options={options.domains}
             selected={filters.domains}
             onChange={(domains) => onChange({ ...filters, domains })}
           />
           <FilterOptions
-            title="Все отрасли"
+            title="Отрасль"
+            allLabel="Все отрасли"
             options={options.industries}
             selected={filters.industries}
             onChange={(industries) => onChange({ ...filters, industries })}

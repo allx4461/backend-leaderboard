@@ -14,6 +14,7 @@ class ApiError extends Error {
   constructor(status, detail) {
     super(messages[detail] ?? detail);
     this.status = status;
+    this.detail = detail;
   }
 }
 
